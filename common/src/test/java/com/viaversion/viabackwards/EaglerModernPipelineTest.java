@@ -173,4 +173,56 @@ final class EaglerModernPipelineTest {
         assertTrue(stock[1].length() <= 16, stock[1]);
         assertFalse(stock[1].contains("§x"), stock[1]);
     }
+
+    private static String[] tabList(final int features) throws Exception {
+        final ByteBuf out = send(user(features), ClientboundPackets26_3.TAB_LIST, buf -> {
+            Types.TAG.write(buf, gradient());
+            Types.TAG.write(buf, gradient());
+        });
+        assertEquals(ClientboundPackets1_12_1.TAB_LIST.getId(), Types.VAR_INT.readPrimitive(out));
+        return new String[]{Types.STRING.read(out), Types.STRING.read(out)};
+    }
+
+    @Test
+    void tabListHeaderAndFooterKeepHex() throws Exception {
+        final String[] modern = tabList(TEXT);
+        assertTrue(modern[0].contains("#ff8844") && modern[1].contains("#ffbb33"), modern[0]);
+        assertTrue(modern[0].contains("shadow_color"), modern[0]);
+        assertFalse(tabList(0)[0].contains("#"));
+    }
+
+    private static String bossBar(final int features) throws Exception {
+        final ByteBuf out = send(user(features), ClientboundPackets26_3.BOSS_EVENT, buf -> {
+            Types.UUID.write(buf, UUID.randomUUID());
+            Types.VAR_INT.writePrimitive(buf, 0);
+            Types.TAG.write(buf, gradient());
+            buf.writeFloat(0.5F);
+            Types.VAR_INT.writePrimitive(buf, 1);
+            Types.VAR_INT.writePrimitive(buf, 0);
+            buf.writeByte(0);
+        });
+        assertEquals(ClientboundPackets1_12_1.BOSS_EVENT.getId(), Types.VAR_INT.readPrimitive(out));
+        Types.UUID.read(out);
+        assertEquals(0, Types.VAR_INT.readPrimitive(out));
+        return Types.STRING.read(out);
+    }
+
+    @Test
+    void nativeBossBarTitlesKeepHexOn1_12() throws Exception {
+        final String modern = bossBar(TEXT);
+        assertTrue(modern.contains("#ff5555"), modern);
+        assertFalse(bossBar(0).contains("#"));
+    }
+
+    private static String disconnect(final int features) throws Exception {
+        final ByteBuf out = send(user(features), ClientboundPackets26_3.DISCONNECT, buf -> Types.TAG.write(buf, gradient()));
+        assertEquals(ClientboundPackets1_12_1.DISCONNECT.getId(), Types.VAR_INT.readPrimitive(out));
+        return Types.STRING.read(out);
+    }
+
+    @Test
+    void disconnectReasonsKeepHex() throws Exception {
+        assertTrue(disconnect(TEXT).contains("#ffbb33"), disconnect(TEXT));
+        assertFalse(disconnect(0).contains("#"));
+    }
 }
