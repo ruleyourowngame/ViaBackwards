@@ -33,6 +33,9 @@ import com.viaversion.viabackwards.protocol.v1_13to1_12_2.storage.ProtocolStorab
 import com.viaversion.viabackwards.utils.BackwardsProtocolLogger;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
+import com.viaversion.viaversion.api.eagler.EaglerModern;
+import com.viaversion.viaversion.eagler.EaglerModernText;
+import com.viaversion.viabackwards.utils.ChatUtil;
 import com.viaversion.viaversion.api.minecraft.ClientWorld;
 import com.viaversion.viaversion.api.minecraft.entities.EntityTypes1_13;
 import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
@@ -171,4 +174,40 @@ public class Protocol1_13To1_12_2 extends BackwardsProtocol<ClientboundPackets1_
         translatableToLegacyRewriter.processText(connection, value);
         return ComponentUtil.jsonToLegacy(value);
     }
+
+    // Arch start - team and objective text for Eagler clients that declared EaglerModern features
+    /**
+     * Team/objective text as a legacy string: with {@code §x} hex colors for {@link EaglerModern#LEGACY_HEX} clients
+     * (skipping the color cleanup, which would mangle them) and up to 256 characters for
+     * {@link EaglerModern#LONG_TEAM_TEXT} clients.
+     *
+     * @return the text, or null if the client declared neither feature (use the stock conversion)
+     */
+    public @Nullable String eaglerTeamText(UserConnection connection, @Nullable JsonElement value, char defaultColor, int limit, boolean prefix, @Nullable String appendColor) {
+        final int features = EaglerModern.features(connection);
+        if ((features & (EaglerModern.LEGACY_HEX | EaglerModern.LONG_TEAM_TEXT)) == 0) {
+            return null;
+        }
+
+        String legacy;
+        if ((features & EaglerModern.LEGACY_HEX) != 0) {
+            if (value == null || value.isJsonNull()) {
+                legacy = "";
+            } else {
+                translatableToLegacyRewriter.processText(connection, value);
+                legacy = EaglerModernText.jsonToLegacy(value, true);
+            }
+            if (appendColor != null) {
+                legacy += appendColor;
+            }
+        } else {
+            legacy = jsonToLegacy(connection, value);
+            if (appendColor != null) {
+                legacy += appendColor;
+            }
+            legacy = ChatUtil.removeUnusedColor(legacy, defaultColor, prefix);
+        }
+        return EaglerModernText.cutLegacy(legacy, (features & EaglerModern.LONG_TEAM_TEXT) != 0 ? EaglerModernText.LONG_TEXT_LIMIT : limit);
+    }
+    // Arch end
 }
