@@ -111,6 +111,7 @@ public final class EntityPacketRewriter1_19_4 extends EntityRewriter<Clientbound
                     storage.setPosition(x, y, z);
                     entity.put(storage);
                 });
+                handler(defaultSpawnDataHandler(ClientboundPackets1_19_3.SET_ENTITY_DATA, Types1_19_3.ENTITY_DATA_LIST));
             }
         });
 
@@ -130,33 +131,18 @@ public final class EntityPacketRewriter1_19_4 extends EntityRewriter<Clientbound
             entity.put(storage);
         });
 
-        protocol.registerClientbound(ClientboundPackets1_19_4.LOGIN, new PacketHandlers() {
-            @Override
-            public void register() {
-                map(Types.INT); // Entity id
-                map(Types.BOOLEAN); // Hardcore
-                map(Types.BYTE); // Gamemode
-                map(Types.BYTE); // Previous Gamemode
-                map(Types.STRING_ARRAY); // World List
-                map(Types.NAMED_COMPOUND_TAG); // Dimension registry
-                map(Types.STRING); // Dimension key
-                map(Types.STRING); // World
-                handler(dimensionDataHandler());
-                handler(biomeSizeTracker());
-                handler(worldDataTrackerHandlerByKey());
-                handler(wrapper -> {
-                    final CompoundTag registry = wrapper.get(Types.NAMED_COMPOUND_TAG, 0);
-                    TagUtil.removeNamespaced(registry, "trim_pattern");
-                    TagUtil.removeNamespaced(registry, "trim_material");
-                    TagUtil.removeNamespaced(registry, "damage_type");
+        registerLogin1_19(ClientboundPackets1_19_4.LOGIN);
+        protocol.appendClientbound(ClientboundPackets1_19_4.LOGIN, wrapper -> {
+            final CompoundTag registry = wrapper.get(Types.NAMED_COMPOUND_TAG, 0);
+            TagUtil.removeNamespaced(registry, "trim_pattern");
+            TagUtil.removeNamespaced(registry, "trim_material");
+            TagUtil.removeNamespaced(registry, "damage_type");
 
-                    final ListTag<CompoundTag> biomes = TagUtil.getRegistryEntries(registry, "worldgen/biome");
-                    for (final CompoundTag biomeTag : biomes) {
-                        final CompoundTag biomeData = biomeTag.getCompoundTag("element");
-                        final NumberTag hasPrecipitation = biomeData.getNumberTag("has_precipitation");
-                        biomeData.putString("precipitation", hasPrecipitation.asByte() == 1 ? "rain" : "none");
-                    }
-                });
+            final ListTag<CompoundTag> biomes = TagUtil.getRegistryEntries(registry, "worldgen/biome");
+            for (final CompoundTag biomeTag : biomes) {
+                final CompoundTag biomeData = biomeTag.getCompoundTag("element");
+                final NumberTag hasPrecipitation = biomeData.getNumberTag("has_precipitation");
+                biomeData.putString("precipitation", hasPrecipitation.asByte() == 1 ? "rain" : "none");
             }
         });
 
@@ -202,14 +188,7 @@ public final class EntityPacketRewriter1_19_4 extends EntityRewriter<Clientbound
             }
         });
 
-        protocol.registerClientbound(ClientboundPackets1_19_4.RESPAWN, new PacketHandlers() {
-            @Override
-            public void register() {
-                map(Types.STRING); // Dimension
-                map(Types.STRING); // World
-                handler(worldDataTrackerHandlerByKey());
-            }
-        });
+        registerRespawn1_19(ClientboundPackets1_19_4.RESPAWN);
 
         protocol.registerClientbound(ClientboundPackets1_19_4.UPDATE_MOB_EFFECT, wrapper -> {
             wrapper.passthrough(Types.VAR_INT); // Entity id
@@ -647,6 +626,13 @@ public final class EntityPacketRewriter1_19_4 extends EntityRewriter<Clientbound
         mapEntityTypeWithData(EntityTypes1_19_4.INTERACTION, EntityTypes1_19_4.ARMOR_STAND).spawnEntityData(displayDataCreator); // Not much we can do about this one
 
         mapEntityTypeWithData(EntityTypes1_19_4.SNIFFER, EntityTypes1_19_4.RAVAGER).jsonName();
+
+        mapEntityTypeWithData(EntityTypes1_19_4.PAINTING, EntityTypes1_19_4.PAINTING).spawnEntityData(data -> {
+            if (!data.has(8)) {
+                // 1.19->1.18 needs default data to spawn kebab (default painting)
+                data.add(new EntityData(8, Types1_19_3.ENTITY_DATA_TYPES.paintingVariantType, 0)); // kebab
+            }
+        });
     }
 
     @Override
