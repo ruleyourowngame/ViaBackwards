@@ -70,3 +70,8 @@ tasks.register<JavaExec>("runViaProxy") {
         jvmArgs("-Dviaproxy.enableViaBedrock=false", "-Dviaproxy.enableViaLegacy=false", "-Dviaproxy.enableViaAprilFools=false")
     }
 }
+
+// Arch: each test class bootstraps Via itself
+tasks.test {
+    forkEvery = 1
+}

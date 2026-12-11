@@ -30,6 +30,8 @@ import com.viaversion.viabackwards.protocol.v1_14to1_13_2.storage.ChunkLightStor
 import com.viaversion.viabackwards.protocol.v1_14to1_13_2.storage.ProtocolStorables1_14;
 import com.viaversion.viaversion.api.Via;
 import com.viaversion.viaversion.api.connection.UserConnection;
+import com.viaversion.viaversion.api.eagler.EaglerModern;
+import com.viaversion.viaversion.eagler.EaglerModernText;
 import com.viaversion.viaversion.api.minecraft.ClientWorld;
 import com.viaversion.viaversion.api.minecraft.Environment;
 import com.viaversion.viaversion.api.minecraft.chunks.Chunk;
@@ -453,10 +455,12 @@ public class BlockItemPacketRewriter1_14 extends BackwardsItemRewriter<Clientbou
             final ListTag<StringTag> loreTag = fullItem.rawLore();
             saveListTag(display, loreTag, "Lore");
 
+            // Arch - §x hex colors in lore for EaglerModern LEGACY_HEX clients
+            final boolean legacyHex = EaglerModern.has(connection, EaglerModern.LEGACY_HEX);
             try {
                 for (int i = 0; i < lore.size(); i++) {
                     final JsonElement loreEntry = lore.get(i);
-                    final var component = SerializerVersion.V1_12.toComponent(loreEntry);
+                    final var component = legacyHex ? EaglerModernText.jsonToComponent(loreEntry) : SerializerVersion.V1_12.toComponent(loreEntry);
                     if (component == null) {
                         lore.remove(i);
                         loreTag.remove(i);
@@ -466,7 +470,7 @@ public class BlockItemPacketRewriter1_14 extends BackwardsItemRewriter<Clientbou
 
                     TextUtils.setTranslator(component, s -> Protocol1_12_2To1_13.MAPPINGS.getMojangTranslation()
                         .getOrDefault(s, TranslatableMappings.getTranslatableMappings("1.14").get(s)));
-                    loreTag.get(i).setValue(component.asLegacyFormatString());
+                    loreTag.get(i).setValue(legacyHex ? EaglerModernText.toLegacy(component, true) : component.asLegacyFormatString());
                 }
             } catch (final JsonParseException e) {
                 display.remove("Lore");

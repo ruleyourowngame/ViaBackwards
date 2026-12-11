@@ -23,6 +23,8 @@ import com.viaversion.viabackwards.protocol.v1_18to1_17_1.data.BackwardsMappingD
 import com.viaversion.viabackwards.protocol.v1_18to1_17_1.rewriter.BlockItemPacketRewriter1_18;
 import com.viaversion.viabackwards.protocol.v1_18to1_17_1.rewriter.EntityPacketRewriter1_18;
 import com.viaversion.viaversion.api.connection.UserConnection;
+import com.viaversion.viaversion.api.eagler.EaglerModern;
+import com.viaversion.viaversion.eagler.EaglerModernText;
 import com.viaversion.viaversion.api.minecraft.RegistryType;
 import com.viaversion.viaversion.api.minecraft.entities.EntityTypes1_17;
 import com.viaversion.viaversion.api.protocol.remapper.PacketHandler;
@@ -85,7 +87,9 @@ public final class Protocol1_18To1_17_1 extends BackwardsProtocol<ClientboundPac
                 map(Types.STRING); // Owner
                 map(Types.VAR_INT); // Method
                 map(Types.STRING); // Name
-                handler(cutName(0, 40));
+                // Arch start - sidebar entries up to 256 characters for EaglerModern LONG_TEAM_TEXT clients
+                handler(wrapper -> cutName(0, EaglerModern.has(wrapper.user(), EaglerModern.LONG_TEAM_TEXT) ? EaglerModernText.LONG_TEXT_LIMIT : 40).handle(wrapper));
+                // Arch end
                 handler(cutName(1, 16));
             }
         });
